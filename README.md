@@ -11,7 +11,7 @@ gates every action; autonomous mode acts only inside playbook bounds.
 
 Everything runs on synthetic logs in a sandbox. No real systems are touched.
 
-**Pipeline:** log generator → baseline engine → anomaly scoring → incident
+**Probable Pipeline:** log generator → baseline engine → anomaly scoring → incident
 correlation → LLM analyst → policy engine → response playbooks → dashboard
 
-**Preferred Stack:** Python, FastAPI, SQLite, pandas, scikit-learn, Streamlit/React (yet to be made) 
+**Possible Stack:** Python, FastAPI, SQLite, pandas, scikit-learn, Streamlit/React (yet to be made) 
