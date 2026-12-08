@@ -1,22 +1,23 @@
+
 from app.generator import generate_auth_events
-from app.features import build_features
+from app.features import build_auth_features
 
 
-def test_build_features():
+def test_build_auth_features():
 
     df = generate_auth_events(days=7, seed=42)
 
-    features = build_features(df)
+    features = build_auth_features(df)
 
-    # Check whether features were generated
+    # Check that features were created
     assert len(features) == 5
 
     # Check required columns
-    assert "user_id" in features.columns
     assert "total_logins" in features.columns
     assert "failed_logins" in features.columns
-    assert "unique_ips" in features.columns
-    assert "failed_login_percentage" in features.columns
+    assert "successful_logins" in features.columns
+    assert "failure_rate" in features.columns
 
-    # Check that login counts are positive
-    assert (features["total_logins"] > 0).all()
+    # Failure rate must be between 0 and 1
+    assert (features["failure_rate"] >= 0).all()
+    assert (features["failure_rate"] <= 1).all()
