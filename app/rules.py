@@ -1,29 +1,27 @@
-import pandas as pd
 
-def detect_credential_attack(df):
+def detect_brute_force(df):
 
     alerts = []
 
-    # Group login events by user and IP address
+    # Group events by user and source IP
     grouped = df.groupby(["user_id", "source_ip"])
 
     for (user, ip), group in grouped:
 
-        # Sort events by timestamp
-        group = group.sort_values("timestamp")
+        failed_attempts = (~group["success"]).sum()
 
-        # Count failed login attempts
-        failed_attempts = group[group["success"] == False]
+        # Check for suspicious login activity
+        if failed_attempts >= 10:
 
-        # Check for more than 5 failed attempts
-        if len(failed_attempts) >= 5:
-
-            alerts.append({
+            alert = {
                 "user_id": user,
                 "source_ip": ip,
-                "alert_type": "Credential Attack",
-                "severity": "High",
-                "description": "Multiple failed login attempts detected"
-            })
+                "failed_attempts": int(failed_attempts),
+                "alert_type": "Brute Force Attack",
+                "severity": "High"
+            }
 
-    return pd.DataFrame(alerts)
+            alerts.append(alert)
+
+    return alerts
+
