@@ -1,6 +1,5 @@
 import pandas as pd
 
-
 def detect_credential_attack(df):
 
     alerts = []

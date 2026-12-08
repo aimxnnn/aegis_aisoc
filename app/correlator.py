@@ -1,6 +1,4 @@
-
 import pandas as pd
-
 
 def correlate_alerts(alerts):
 

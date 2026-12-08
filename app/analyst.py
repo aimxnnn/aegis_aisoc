@@ -1,6 +1,4 @@
-
 from pydantic import BaseModel
-
 
 # Define the structure of an analyst report
 class AnalystReport(BaseModel):
