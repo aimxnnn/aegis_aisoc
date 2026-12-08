@@ -1,17 +1,21 @@
-from app.generator import generate_auth_events
-from app.rules import detect_credential_attack
 
-def test_credential_attack_detection():
+from app.generator import generate_auth_events
+from app.rules import detect_brute_force
+
+
+def test_detect_brute_force():
 
     df = generate_auth_events(days=7, seed=42)
 
-    alerts = detect_credential_attack(df)
+    alerts = detect_brute_force(df)
 
-    # Check that at least one alert was detected
+    # At least one brute-force alert should be detected
     assert len(alerts) >= 1
 
-    # Check alert type
-    assert "Credential Attack" in alerts["alert_type"].values
+    # Check alert details
+    attack_alert = alerts[0]
 
-    # Check severity
-    assert "High" in alerts["severity"].values
+    assert attack_alert["alert_type"] == "Brute Force Attack"
+    assert attack_alert["severity"] == "High"
+    assert attack_alert["failed_attempts"] >= 10
+
