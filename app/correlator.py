@@ -1,29 +1,33 @@
-import pandas as pd
 
-def correlate_alerts(alerts):
+def create_incidents(alerts):
 
     incidents = []
 
-    if alerts.empty:
-        return pd.DataFrame(incidents)
-
     # Group alerts by user
-    grouped = alerts.groupby("user_id")
+    grouped_alerts = {}
 
-    for user, group in grouped:
+    for alert in alerts:
+
+        user = alert["user_id"]
+
+        if user not in grouped_alerts:
+            grouped_alerts[user] = []
+
+        grouped_alerts[user].append(alert)
+
+    # Create one incident for each user
+    for user, user_alerts in grouped_alerts.items():
 
         incident = {
             "user_id": user,
-            "title": "Suspicious Login Activity",
-            "description": (
-                str(len(group)) +
-                " security alerts detected for this user"
-            ),
+            "incident_type": "Credential Attack",
+            "total_alerts": len(user_alerts),
             "severity": "High",
-            "status": "open",
-            "alert_count": len(group)
+            "status": "Open",
+            "alerts": user_alerts
         }
 
         incidents.append(incident)
 
-    return pd.DataFrame(incidents)
+    return incidents
+
