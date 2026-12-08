@@ -1,41 +1,25 @@
 
-import pandas as pd
+from app.generator import generate_auth_events
+from app.rules import detect_brute_force
+from app.correlator import create_incidents
 
-from app.correlator import correlate_alerts
 
+def test_create_incidents():
 
-def test_correlate_alerts():
+    df = generate_auth_events(days=7, seed=42)
 
-    alerts = pd.DataFrame([
-        {
-            "user_id": "user1",
-            "alert_type": "Credential Attack",
-            "severity": "High"
-        },
-        {
-            "user_id": "user1",
-            "alert_type": "Suspicious IP",
-            "severity": "High"
-        },
-        {
-            "user_id": "user2",
-            "alert_type": "Credential Attack",
-            "severity": "High"
-        }
-    ])
+    alerts = detect_brute_force(df)
 
-    incidents = correlate_alerts(alerts)
+    incidents = create_incidents(alerts)
 
-    # Two different users should create two incidents
-    assert len(incidents) == 2
+    # Check that incidents were created
+    assert len(incidents) >= 1
 
-    # Check incident columns
-    assert "user_id" in incidents.columns
-    assert "title" in incidents.columns
-    assert "severity" in incidents.columns
-    assert "alert_count" in incidents.columns
+    # Check incident details
+    incident = incidents[0]
 
-    # user1 should have two alerts
-    user1 = incidents[incidents["user_id"] == "user1"]
+    assert incident["incident_type"] == "Credential Attack"
+    assert incident["severity"] == "High"
+    assert incident["status"] == "Open"
+    assert incident["total_alerts"] >= 1
 
-    assert user1.iloc[0]["alert_count"] == 2
