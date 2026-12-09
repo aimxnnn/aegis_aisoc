@@ -6,7 +6,7 @@ from app.database import engine, SessionLocal, Base
 from app.tables import User, Host, AuthEvent
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-EXCEL_FILE = BASE_DIR / "data" / "auth_events_1000_rows.xlsx"
+EXCEL_FILE = BASE_DIR.parent / "data" / "auth_events_1000_rows.xlsx"
 
 
 def seed_data():
