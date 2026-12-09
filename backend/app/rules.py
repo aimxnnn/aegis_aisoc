@@ -68,7 +68,7 @@ def detect_brute_force(df):
                     "host_id": event["host_id"],
                     "location": event["location"],
                     "failed_attempts": int(len(failed_events)),
-                    "alert_type": "Suspicious Login After Brute Force",
+                    "alert_type": "Brute Force Attack",
                     "severity": "High",
                     "description": (
                         "Successful login after more than 5 failed "
