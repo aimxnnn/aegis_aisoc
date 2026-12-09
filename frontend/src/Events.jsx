@@ -1,52 +1,71 @@
+
 import { useState } from 'react'
 
 export default function Events({ events }) {
   const [filter, setFilter] = useState('all')
 
-  let shown = events
+  let shown = events || []
+
   if (filter === 'failed') {
-    shown = events.filter((e) => !e.success)
-  }
-  if (filter === 'success') {
-    shown = events.filter((e) => e.success)
+    shown = shown.filter(e => !e.success)
   }
 
-  const rows = shown.slice(0, 50)
+  if (filter === 'success') {
+    shown = shown.filter(e => e.success)
+  }
 
   return (
-    <div>
+    <div className="panel">
+      <h3>Authentication Events</h3>
+
       <div className="row">
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">All</option>
-          <option value="failed">Failed</option>
-          <option value="success">Success</option>
+        <select
+          value={filter}
+          onChange={e => setFilter(e.target.value)}
+        >
+          <option value="all">All Events</option>
+          <option value="success">Successful Logins</option>
+          <option value="failed">Failed Logins</option>
         </select>
-        <span className="muted">Showing {rows.length} of {shown.length}</span>
+
+        <span className="muted">
+          Showing {shown.length} events
+        </span>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>User</th>
-            <th>Host</th>
-            <th>IP</th>
-            <th>Location</th>
-            <th>Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((e) => (
-            <tr key={e.id}>
-              <td>{e.timestamp}</td>
-              <td>{e.user_id}</td>
-              <td>{e.host_id}</td>
-              <td>{e.source_ip}</td>
-              <td>{e.location}</td>
-              <td>{e.success ? 'Success' : 'Failed'}</td>
+
+      {shown.length === 0 ? (
+        <p className="empty">No events found.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>User</th>
+              <th>Host</th>
+              <th>Source IP</th>
+              <th>Location</th>
+              <th>Result</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+
+          <tbody>
+            {shown.map((e, i) => (
+              <tr key={e.id || i}>
+                <td>{e.timestamp}</td>
+                <td>{e.user_id}</td>
+                <td>{e.host_id}</td>
+                <td>{e.source_ip}</td>
+                <td>{e.location}</td>
+                <td>
+                  <span className={e.success ? 'green' : 'red'}>
+                    {e.success ? 'Successful' : 'Failed'}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }
