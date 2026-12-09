@@ -1,25 +1,14 @@
-from app.policy import check_policy
-
-
-def test_high_severity_policy():
-
-    incident = {
-        "severity": "High"
+def revoke_session(user_id):
+    return {
+        "action": "revoke_session",
+        "user_id": user_id,
+        "status": "pending"
     }
 
-    result = check_policy(incident)
 
-    assert result["approved"] == False
-    assert result["decision"] == "Requires Human Approval"
-
-
-def test_low_severity_policy():
-
-    incident = {
-        "severity": "Low"
+def isolate_host(host_id):
+    return {
+        "action": "isolate_host",
+        "host_id": host_id,
+        "status": "pending"
     }
-
-    result = check_policy(incident)
-
-    assert result["approved"] == True
-    assert result["decision"] == "Automatically Approved"

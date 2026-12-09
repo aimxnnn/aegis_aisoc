@@ -1,3 +1,4 @@
+
 import pandas as pd
 
 
@@ -8,10 +9,16 @@ def correlate_alerts(alerts):
     if alerts.empty:
         return pd.DataFrame(incidents)
 
-    # Group alerts by user
     grouped = alerts.groupby("user_id")
 
     for user, group in grouped:
+
+        if "High" in group["severity"].values:
+            severity = "High"
+        elif "Medium" in group["severity"].values:
+            severity = "Medium"
+        else:
+            severity = "Low"
 
         incident = {
             "user_id": user,
@@ -20,7 +27,7 @@ def correlate_alerts(alerts):
                 str(len(group)) +
                 " security alerts detected for this user"
             ),
-            "severity": "High",
+            "severity": severity,
             "status": "open",
             "alert_count": len(group)
         }
@@ -28,4 +35,3 @@ def correlate_alerts(alerts):
         incidents.append(incident)
 
     return pd.DataFrame(incidents)
-

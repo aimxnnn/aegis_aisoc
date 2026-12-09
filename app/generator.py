@@ -1,3 +1,4 @@
+
 import random
 from datetime import datetime, timedelta
 
@@ -25,33 +26,27 @@ def generate_auth_events(days=7, seed=42):
                     minutes=random.randint(0, 59)
                 )
 
-                event = {
+                events.append({
                     "timestamp": event_time,
                     "user_id": user,
                     "host_id": random.choice(hosts),
                     "source_ip": f"192.168.1.{random.randint(1, 254)}",
                     "location": random.choice(locations),
                     "success": random.choice([True, True, True, False])
-                }
+                })
 
-                events.append(event)
-
-    # Generate suspicious login activity
     attack_time = datetime.now() - timedelta(minutes=10)
 
     for i in range(6):
-        event = {
+        events.append({
             "timestamp": attack_time + timedelta(seconds=i * 8),
             "user_id": "user1",
             "host_id": "host3",
             "source_ip": "185.100.20.10",
             "location": "Mumbai",
             "success": False
-        }
+        })
 
-        events.append(event)
-
-    # Successful login after failed attempts
     events.append({
         "timestamp": attack_time + timedelta(seconds=50),
         "user_id": "user1",
@@ -62,3 +57,4 @@ def generate_auth_events(days=7, seed=42):
     })
 
     return pd.DataFrame(events)
+

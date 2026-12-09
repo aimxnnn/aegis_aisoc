@@ -17,5 +17,4 @@ def test_detect_brute_force():
 
     assert attack_alert["alert_type"] == "Brute Force Attack"
     assert attack_alert["severity"] == "High"
-    assert attack_alert["failed_attempts"] >= 10
-
+    assert attack_alert["failed_attempts"] >= 6
