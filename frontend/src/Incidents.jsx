@@ -1,3 +1,4 @@
+
 import Badge from './Badge.jsx'
 
 export default function Incidents({ incidents, analysis, policy }) {
@@ -8,35 +9,48 @@ export default function Incidents({ incidents, analysis, policy }) {
   return (
     <div className="cards">
       {incidents.map((inc, i) => {
-        const a = analysis[i]
-        const p = policy.find((x) => x.user_id === inc.user_id)
+        const report = analysis.find(
+          a => a.user_id === inc.user_id
+        ) || analysis[i]
+
+        const decision = policy.find(
+          p => p.user_id === inc.user_id
+        )
+
         return (
-          <div className="card" key={inc.user_id}>
+          <div className="card" key={inc.user_id || i}>
+            <p className="eyebrow">SECURITY INCIDENT</p>
+
             <div className="row">
               <h3>User {inc.user_id}</h3>
               <Badge text={inc.severity} />
             </div>
+
             <p className="title">{inc.title}</p>
             <p className="muted">{inc.description}</p>
 
-            {a && (
+            {report && (
               <div className="box">
-                <p className="label">Analyst report</p>
-                <p>{a.explanation}</p>
-                <p><b>Recommendation:</b> {a.recommendation}</p>
-                <p className="muted">Confidence: {Math.round(a.confidence * 100)}%</p>
+                <p className="label">AI Analyst Explanation</p>
+                <p>{report.explanation}</p>
+
+                <p className="label">Recommendation</p>
+                <p>{report.recommendation}</p>
+
+                {report.confidence !== undefined && (
+                  <p className="muted">
+                    Confidence: {(report.confidence * 100).toFixed(1)}%
+                  </p>
+                )}
               </div>
             )}
 
-            {p && (
+            {decision && (
               <div className="box">
-                <p className="label">Policy decision</p>
-                <p>{p.decision}</p>
-                <p className="muted">{p.reason}</p>
-                <div className="row">
-                  <button disabled={p.approved}>Approve</button>
-                  <button className="ghost">Dismiss</button>
-                </div>
+                <p className="label">Policy Decision</p>
+                <p>{decision.decision}</p>
+                <p className="muted">{decision.reason}</p>
+                <Badge text={decision.approved ? 'Approved' : 'Pending'} />
               </div>
             )}
           </div>
