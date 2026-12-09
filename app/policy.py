@@ -1,4 +1,3 @@
-
 def check_policy(incident):
 
     severity = incident["severity"]

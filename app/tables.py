@@ -1,24 +1,5 @@
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, ForeignKey
-from sqlalchemy import create_engine, Column, Integer, String, Boolean
-from sqlalchemy.orm import declarative_base, sessionmaker
-
-# Connect to our SQLite database
-DATABASE_URL = "sqlite:///./soc.db"
-
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False}
-)
-
-# Create the base class for database tables
-Base = declarative_base()
-
-# Create database sessions
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine
-)
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey
+from app.database import Base
 
 
 # 1. Users table
