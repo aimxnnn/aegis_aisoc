@@ -1,3 +1,4 @@
+
 import pandas as pd
 import numpy as np
 
@@ -5,6 +6,24 @@ import numpy as np
 def calculate_anomaly_score(features):
 
     data = features.copy()
+
+    required_columns = [
+        "failed_login_percentage",
+        "unique_ips"
+    ]
+
+    for column in required_columns:
+        if column not in data.columns:
+            raise ValueError(column + " column is missing")
+
+    # Handle empty data
+    if data.empty:
+        data["failed_score"] = pd.Series(dtype=float)
+        data["ip_score"] = pd.Series(dtype=float)
+        data["anomaly_score"] = pd.Series(dtype=float)
+        data["is_anomaly"] = pd.Series(dtype=bool)
+
+        return data
 
     # Calculate average and standard deviation
     mean_failed = data["failed_login_percentage"].mean()
