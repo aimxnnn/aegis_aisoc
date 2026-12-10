@@ -11,11 +11,7 @@ def test_anomaly_score():
 
     result = calculate_anomaly_score(features)
 
-    # Check anomaly score column
     assert "anomaly_score" in result.columns
-
-    # Check anomaly classification
     assert "is_anomaly" in result.columns
 
-    # Check that scores are not negative
     assert (result["anomaly_score"] >= 0).all()
