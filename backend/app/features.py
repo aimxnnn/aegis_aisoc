@@ -1,27 +1,79 @@
+
 import pandas as pd
 import numpy as np
 
 
 def build_features(df):
 
-    # Create a copy of the original dataset
+    required_columns = [
+        "timestamp",
+        "user_id",
+        "host_id",
+        "source_ip",
+        "location",
+        "success"
+    ]
+
+    for column in required_columns:
+        if column not in df.columns:
+            raise ValueError(column + " column is missing")
+
+    feature_columns = [
+        "user_id",
+        "total_logins",
+        "failed_logins",
+        "unique_ips",
+        "unique_locations",
+        "unique_hosts",
+        "average_login_hour",
+        "failed_login_percentage"
+    ]
+
+    if df.empty:
+        return pd.DataFrame(columns=feature_columns)
+
     data = df.copy()
 
-    # Convert timestamps into datetime format
-    data["timestamp"] = pd.to_datetime(data["timestamp"])
+    # Convert timestamps
+    data["timestamp"] = pd.to_datetime(
+        data["timestamp"],
+        errors="coerce"
+    )
 
-    # Convert successful and failed logins into numbers
+    if data["timestamp"].isnull().any():
+        raise ValueError("Invalid timestamp found in dataset")
+
+    # Convert success values into Boolean values
+    data["success"] = (
+        data["success"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+        .map({
+            "true": True,
+            "false": False,
+            "1": True,
+            "0": False
+        })
+    )
+
+    if data["success"].isnull().any():
+        raise ValueError("Invalid success value found in dataset")
+
+    # Identify failed logins
     data["failed_login"] = np.where(
-        data["success"] == False, 1, 0
+        data["success"] == False,
+        1,
+        0
     )
 
     # Extract login hour
     data["login_hour"] = data["timestamp"].dt.hour
 
-    # Extract day of the week
+    # Extract login day
     data["login_day"] = data["timestamp"].dt.dayofweek
 
-    # Group events by user
+    # Calculate user features
     features = data.groupby("user_id").agg(
         total_logins=("success", "count"),
         failed_logins=("failed_login", "sum"),
