@@ -1,9 +1,18 @@
+
 def check_policy(incident):
 
-    severity = incident["severity"]
+    if "severity" not in incident:
+        return {
+            "approved": False,
+            "decision": "Rejected",
+            "reason": "Incident severity is missing"
+        }
+
+    severity = str(incident["severity"]).strip().capitalize()
 
     # High severity incidents
     if severity == "High":
+
         return {
             "approved": False,
             "decision": "Requires Human Approval",
@@ -12,6 +21,7 @@ def check_policy(incident):
 
     # Medium severity incidents
     elif severity == "Medium":
+
         return {
             "approved": False,
             "decision": "Requires Human Approval",
@@ -19,9 +29,20 @@ def check_policy(incident):
         }
 
     # Low severity incidents
-    else:
+    elif severity == "Low":
+
         return {
             "approved": True,
             "decision": "Automatically Approved",
             "reason": "Low risk activity can be monitored automatically"
         }
+
+    # Invalid severity
+    else:
+
+        return {
+            "approved": False,
+            "decision": "Rejected",
+            "reason": "Invalid incident severity"
+        }
+
