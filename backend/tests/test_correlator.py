@@ -1,3 +1,4 @@
+
 import pandas as pd
 
 from app.correlator import correlate_alerts
@@ -25,17 +26,13 @@ def test_correlate_alerts():
 
     incidents = correlate_alerts(alerts)
 
-    # Two different users should create two incidents
     assert len(incidents) == 2
 
-    # Check incident columns
     assert "user_id" in incidents.columns
     assert "title" in incidents.columns
     assert "severity" in incidents.columns
     assert "alert_count" in incidents.columns
 
-    # user1 should have two alerts
     user1 = incidents[incidents["user_id"] == "user1"]
 
     assert user1.iloc[0]["alert_count"] == 2
-
