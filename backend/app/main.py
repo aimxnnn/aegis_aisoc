@@ -1,10 +1,10 @@
-
 from fastapi import FastAPI, Depends
 from sqlalchemy.orm import Session
 import pandas as pd
 
 from app.database import Base, engine, get_db
-from app.tables import AuthEvent, Alert, Incident
+from app.tables import AuthEvent
+
 from app.features import build_features
 from app.rules import (
     detect_brute_force,
@@ -12,77 +12,77 @@ from app.rules import (
     detect_multiple_hosts,
     detect_multiple_ips
 )
+
 from app.scorer import calculate_anomaly_score
 from app.correlator import correlate_alerts
 from app.analyst import analyze_incident
 from app.policy import check_policy
+from app.playbooks import revoke_session, isolate_host
+
 
 app = FastAPI(title="AI SOC Backend")
 
 Base.metadata.create_all(bind=engine)
 
 
+# Home endpoint
 @app.get("/")
 def home():
-    return {"message": "Welcome to AI SOC Backend"}
+
+    return {
+        "message": "AI SOC Backend is running"
+    }
 
 
+# Health endpoint
 @app.get("/health")
-def health_check():
-    return {"status": "running"}
+def health():
+
+    return {
+        "status": "healthy"
+    }
 
 
-@app.get("/events")
-def get_events(db: Session = Depends(get_db)):
-    events = db.query(AuthEvent).all()
-    return [
-        {
-            "id": e.id,
-            "timestamp": e.timestamp,
-            "user_id": e.user_id,
-            "host_id": e.host_id,
-            "source_ip": e.source_ip,
-            "location": e.location,
-            "success": e.success
-        }
-        for e in events
+# Load authentication events
+def load_events(db):
+
+    rows = db.query(AuthEvent).all()
+
+    columns = [
+        "id",
+        "timestamp",
+        "user_id",
+        "host_id",
+        "source_ip",
+        "location",
+        "success"
     ]
 
+    data = []
 
-def load_events(db):
-    rows = db.query(AuthEvent).all()
-    return pd.DataFrame([
-        {
-            "timestamp": e.timestamp,
-            "user_id": e.user_id,
-            "host_id": e.host_id,
-            "source_ip": e.source_ip,
-            "location": e.location,
-            "success": e.success
-        }
-        for e in rows
-    ])
+    for row in rows:
 
+        data.append({
+            "id": row.id,
+            "timestamp": row.timestamp,
+            "user_id": row.user_id,
+            "host_id": row.host_id,
+            "source_ip": row.source_ip,
+            "location": row.location,
+            "success": row.success
+        })
 
-@app.get("/features")
-def get_features(db: Session = Depends(get_db)):
-    df = load_events(db)
-    return build_features(df).to_dict(orient="records")
+    return pd.DataFrame(data, columns=columns)
 
 
-@app.get("/anomalies")
-def get_anomalies(db: Session = Depends(get_db)):
-    df = load_events(db)
-    features = build_features(df)
-    result = calculate_anomaly_score(features)
-    return result.to_dict(orient="records")
-
-
-@app.get("/alerts")
-def get_alerts(db: Session = Depends(get_db)):
-    df = load_events(db)
+# Generate alerts
+def generate_alerts(df):
 
     alerts = []
+
+    if df.empty:
+        return alerts
+
     alerts.extend(detect_brute_force(df))
     alerts.extend(detect_unusual_location(df))
     alerts.extend(detect_multiple_hosts(df))
@@ -91,57 +91,162 @@ def get_alerts(db: Session = Depends(get_db)):
     return alerts
 
 
+# Events endpoint
+@app.get("/events")
+def get_events(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    return df.to_dict(orient="records")
+
+
+# Features endpoint
+@app.get("/features")
+def get_features(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    if df.empty:
+        return []
+
+    features = build_features(df)
+
+    return features.to_dict(orient="records")
+
+
+# Anomaly endpoint
+@app.get("/anomalies")
+def get_anomalies(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    if df.empty:
+        return []
+
+    features = build_features(df)
+
+    anomalies = calculate_anomaly_score(features)
+
+    return anomalies.to_dict(orient="records")
+
+
+# Alerts endpoint
+@app.get("/alerts")
+def get_alerts(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    alerts = generate_alerts(df)
+
+    return alerts
+
+
+# Incidents endpoint
 @app.get("/incidents")
 def get_incidents(db: Session = Depends(get_db)):
+
     df = load_events(db)
 
-    alerts = []
-    alerts.extend(detect_brute_force(df))
-    alerts.extend(detect_unusual_location(df))
-    alerts.extend(detect_multiple_hosts(df))
-    alerts.extend(detect_multiple_ips(df))
+    alerts = generate_alerts(df)
 
-    alert_df = pd.DataFrame(alerts)
-    return correlate_alerts(alert_df).to_dict(orient="records")
+    if not alerts:
+        return []
+
+    incidents = correlate_alerts(pd.DataFrame(alerts))
+
+    return incidents.to_dict(orient="records")
 
 
+# Analyst endpoint
 @app.get("/analysis")
 def get_analysis(db: Session = Depends(get_db)):
+
     df = load_events(db)
 
-    alerts = []
-    alerts.extend(detect_brute_force(df))
-    alerts.extend(detect_unusual_location(df))
-    alerts.extend(detect_multiple_hosts(df))
-    alerts.extend(detect_multiple_ips(df))
+    alerts = generate_alerts(df)
 
     if not alerts:
         return []
 
     incidents = correlate_alerts(pd.DataFrame(alerts))
-    return [analyze_incident(row).model_dump()
-            for row in incidents.to_dict(orient="records")]
+
+    reports = []
+
+    for _, row in incidents.iterrows():
+
+        report = analyze_incident(row.to_dict())
+
+        reports.append(report.model_dump())
+
+    return reports
 
 
+# Policy endpoint
 @app.get("/policy")
 def get_policy(db: Session = Depends(get_db)):
+
     df = load_events(db)
 
-    alerts = []
-    alerts.extend(detect_brute_force(df))
-    alerts.extend(detect_unusual_location(df))
-    alerts.extend(detect_multiple_hosts(df))
-    alerts.extend(detect_multiple_ips(df))
+    alerts = generate_alerts(df)
 
     if not alerts:
         return []
 
     incidents = correlate_alerts(pd.DataFrame(alerts))
-    return [
-        {
-            "user_id": row["user_id"],
-            **check_policy(row)
-        }
-        for row in incidents.to_dict(orient="records")
-    ]
 
+    results = []
+
+    for _, row in incidents.iterrows():
+
+        incident = row.to_dict()
+
+        decision = check_policy(incident)
+
+        results.append({
+            "user_id": incident["user_id"],
+            "severity": incident["severity"],
+            **decision
+        })
+
+    return results
+
+
+# Simulated response endpoint
+@app.get("/response")
+def get_response(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    alerts = generate_alerts(df)
+
+    if not alerts:
+        return []
+
+    incidents = correlate_alerts(pd.DataFrame(alerts))
+
+    results = []
+
+    for _, row in incidents.iterrows():
+
+        incident = row.to_dict()
+
+        decision = check_policy(incident)
+
+        if not decision["approved"]:
+            results.append({
+                "user_id": incident["user_id"],
+                "decision": decision,
+                "action": "Waiting for human approval"
+            })
+
+            continue
+
+        user_id = incident["user_id"]
+
+        results.append({
+            "user_id": user_id,
+            "decision": decision,
+            "action": revoke_session(user_id)
+        })
+
+    return results
