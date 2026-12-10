@@ -1,7 +1,9 @@
+
 from app.generator import generate_auth_events
 
 
 def test_generate_auth_events():
+
     df = generate_auth_events(days=7, seed=42)
 
     assert len(df) == 182

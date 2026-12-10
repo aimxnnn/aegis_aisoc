@@ -1,33 +1,53 @@
+from app.playbooks import execute_playbook
 
-def execute_playbook(incident, policy):
-    """
-    Simulate a security response playbook.
-    No real systems or accounts are modified.
-    """
 
-    if not policy["approved"]:
-        return {
-            "status": "pending_approval",
-            "message": "Action requires human approval",
-            "actions": []
-        }
+def test_playbook_requires_approval():
 
-    severity = incident["severity"]
-
-    if severity == "Low":
-        actions = [
-            "Record security event",
-            "Continue monitoring"
-        ]
-    else:
-        actions = [
-            "Record security event",
-            "Flag suspicious account",
-            "Notify security analyst"
-        ]
-
-    return {
-        "status": "completed",
-        "message": "Playbook simulation completed",
-        "actions": actions
+    incident = {
+        "severity": "High"
     }
+
+    policy = {
+        "approved": False
+    }
+
+    result = execute_playbook(incident, policy)
+
+    assert result["status"] == "pending_approval"
+    assert result["actions"] == []
+
+
+def test_low_severity_playbook():
+
+    incident = {
+        "severity": "Low"
+    }
+
+    policy = {
+        "approved": True
+    }
+
+    result = execute_playbook(incident, policy)
+
+    assert result["status"] == "completed"
+
+    assert "Record security event" in result["actions"]
+    assert "Continue monitoring" in result["actions"]
+
+
+def test_high_severity_playbook():
+
+    incident = {
+        "severity": "High"
+    }
+
+    policy = {
+        "approved": True
+    }
+
+    result = execute_playbook(incident, policy)
+
+    assert result["status"] == "completed"
+
+    assert "Flag suspicious account" in result["actions"]
+    assert "Notify security analyst" in result["actions"]
