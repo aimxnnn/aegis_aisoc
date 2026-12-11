@@ -1,6 +1,5 @@
-
 import { useEffect, useState } from 'react'
-import { get } from './api.js'
+import { get, post } from './api.js'
 import Incidents from './Incidents.jsx'
 import Alerts from './Alerts.jsx'
 import Anomalies from './Anomalies.jsx'
@@ -67,7 +66,7 @@ export default function App() {
 
   async function runResponse() {
     const confirmed = window.confirm(
-      'Run the backend simulated response? This may revoke user sessions.'
+      'Run the simulated response? No real systems or accounts are changed.'
     )
 
     if (!confirmed) return
@@ -75,7 +74,7 @@ export default function App() {
     setResponseLoading(true)
 
     try {
-      const result = await get('/response')
+      const result = await post('/response')
       setResponses(result)
     } catch (err) {
       setError(err.message)
@@ -317,7 +316,7 @@ export default function App() {
               <h3>Simulated Incident Response</h3>
               <p className="muted">
                 Execute the response logic defined in the backend.
-                Approved incidents may trigger session revocation.
+                Incidents that need approval wait for an analyst; approved ones run a simulated playbook.
               </p>
 
               <button
