@@ -46,7 +46,7 @@ def detect_brute_force(df):
             if len(failed_events) <= 5:
                 continue
 
-            # Find the user's usual location and device
+            # Find the user's usual location
             earlier_successful = successful_events[
                 successful_events["timestamp"] < event["timestamp"]
             ]
@@ -55,12 +55,10 @@ def detect_brute_force(df):
                 continue
 
             usual_location = earlier_successful["location"].mode().iloc[0]
-            usual_host = earlier_successful["host_id"].mode().iloc[0]
 
             different_location = event["location"] != usual_location
-            different_host = event["host_id"] != usual_host
 
-            if different_location and different_host:
+            if different_location:
 
                 alerts.append({
                     "user_id": user,
@@ -73,7 +71,7 @@ def detect_brute_force(df):
                     "description": (
                         "Successful login after more than 5 failed "
                         "attempts within 1 minute from a different "
-                        "location and device."
+                        "location."
                     )
                 })
 
