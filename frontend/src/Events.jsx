@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 
 export default function Events({ events }) {
@@ -13,6 +12,8 @@ export default function Events({ events }) {
   if (filter === 'success') {
     shown = shown.filter(e => e.success)
   }
+
+  const rows = shown.slice(0, 50)
 
   return (
     <div className="panel">
@@ -29,7 +30,7 @@ export default function Events({ events }) {
         </select>
 
         <span className="muted">
-          Showing {shown.length} events
+          Showing {rows.length} of {shown.length} events
         </span>
       </div>
 
@@ -49,7 +50,7 @@ export default function Events({ events }) {
           </thead>
 
           <tbody>
-            {shown.map((e, i) => (
+            {rows.map((e, i) => (
               <tr key={e.id || i}>
                 <td>{e.timestamp}</td>
                 <td>{e.user_id}</td>
