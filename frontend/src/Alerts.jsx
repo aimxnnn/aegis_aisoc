@@ -1,4 +1,3 @@
-
 import Badge from './Badge.jsx'
 
 function detail(a) {
@@ -6,11 +5,11 @@ function detail(a) {
     return a.failed_attempts + ' failed attempts from ' + a.source_ip
   }
 
-  if (a.locations) return a.locations + ' locations'
-  if (a.hosts) return a.hosts + ' hosts'
-  if (a.unique_ips) return a.unique_ips + ' IP addresses'
+  if (a.location) return a.description + ' (' + a.location + ')'
+  if (a.hosts) return a.description + ' (' + a.hosts + ' hosts)'
+  if (a.unique_ips) return a.description + ' (' + a.unique_ips + ' IP addresses)'
 
-  return 'Suspicious activity detected'
+  return a.description || 'Suspicious activity detected'
 }
 
 export default function Alerts({ alerts }) {
