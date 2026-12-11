@@ -17,7 +17,7 @@ from app.scorer import calculate_anomaly_score
 from app.correlator import correlate_alerts
 from app.analyst import analyze_incident
 from app.policy import check_policy
-from app.playbooks import revoke_session, isolate_host
+from app.playbooks import execute_playbook
 
 
 app = FastAPI(title="AI SOC Backend")
@@ -174,9 +174,11 @@ def get_analysis(db: Session = Depends(get_db)):
 
     for _, row in incidents.iterrows():
 
-        report = analyze_incident(row.to_dict())
+        report = analyze_incident(row.to_dict()).model_dump()
 
-        reports.append(report.model_dump())
+        report["user_id"] = int(row["user_id"])
+
+        reports.append(report)
 
     return reports
 
@@ -212,8 +214,8 @@ def get_policy(db: Session = Depends(get_db)):
 
 
 # Simulated response endpoint
-@app.get("/response")
-def get_response(db: Session = Depends(get_db)):
+@app.post("/response")
+def run_response(db: Session = Depends(get_db)):
 
     df = load_events(db)
 
@@ -232,21 +234,10 @@ def get_response(db: Session = Depends(get_db)):
 
         decision = check_policy(incident)
 
-        if not decision["approved"]:
-            results.append({
-                "user_id": incident["user_id"],
-                "decision": decision,
-                "action": "Waiting for human approval"
-            })
-
-            continue
-
-        user_id = incident["user_id"]
-
         results.append({
-            "user_id": user_id,
+            "user_id": incident["user_id"],
             "decision": decision,
-            "action": revoke_session(user_id)
+            "action": execute_playbook(incident, decision)
         })
 
     return results
