@@ -14,6 +14,7 @@ Everything runs on synthetic logs. Response actions are simulated and no real sy
 - Brute-force attack detection
 - Unusual location and device detection
 - Anomaly scoring
+- Machine learning detection (Isolation Forest on 10-minute activity windows)
 - Alert correlation and incident creation
 - AI-assisted incident analysis
 - Policy-based response approval
@@ -22,7 +23,7 @@ Everything runs on synthetic logs. Response actions are simulated and no real sy
 
 ### Technology Stack
 - Python, FastAPI, SQLite, SQLAlchemy
-- Pandas, NumPy
+- Pandas, NumPy, scikit-learn
 - Pytest
 - React, Vite
 
@@ -38,6 +39,7 @@ aegis_aisoc/
 │   │   ├── generator.py
 │   │   ├── features.py
 │   │   ├── rules.py
+│   │   ├── ml.py
 │   │   ├── scorer.py
 │   │   ├── correlator.py
 │   │   ├── analyst.py
@@ -79,15 +81,18 @@ Tests (from the `backend` folder):
 python -m pytest
 ```
 
+### Machine Learning
+Besides the rules, AEGIS uses an Isolation Forest from scikit-learn.
+
+1. Events are grouped into 10-minute windows per user (logins, failed logins, hour of day).
+2. The model is trained on the first 4 days, which are treated as normal activity.
+3. Windows from day 5 onwards are scored. A score of 0.77 or higher creates an "Anomalous Activity" alert.
+
+The model is saved as `backend/model.joblib`. It trains automatically the first time it is needed, and again by itself whenever the first 4 days of data change. New events after day 4 do not trigger a retrain. You can also call `POST /train` to force one. The 0.77 threshold was tuned on the included dataset (`ALERT_SCORE` in `ml.py`), so it needs retuning if you use different data.
+
 ### API Endpoints
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | /health | Backend status |
 | GET | /events | All authentication events |
-| GET | /features | Behavioural features per user |
-| GET | /anomalies | Anomaly scores per user |
-| GET | /alerts | Detected security alerts |
-| GET | /incidents | Alerts grouped into incidents |
-| GET | /analysis | Analyst report for each incident |
-| GET | /policy | Policy decision for each incident |
-| POST | /response | Run the simulated response playbooks |
+| GET | /features | Behavioural
