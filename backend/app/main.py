@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends
 from sqlalchemy.orm import Session
 import pandas as pd
+from app.ml import train_model, ml_alerts
 
 from app.database import Base, engine, get_db
 from app.tables import AuthEvent
@@ -87,8 +88,26 @@ def generate_alerts(df):
     alerts.extend(detect_unusual_location(df))
     alerts.extend(detect_multiple_hosts(df))
     alerts.extend(detect_multiple_ips(df))
+    alerts.extend(ml_alerts(df))
 
     return alerts
+
+# Train the ML model
+@app.post("/train")
+def train(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    return train_model(df)
+
+
+# Score events with the ML model
+@app.post("/score")
+def score(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    return ml_alerts(df)
 
 
 # Events endpoint
