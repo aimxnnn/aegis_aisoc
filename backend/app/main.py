@@ -6,6 +6,7 @@ from app.database import Base, engine, get_db
 from app.tables import AuthEvent
 
 from app.features import build_features
+from app.kmeans_model import detect_kmeans_anomalies 
 from app.rules import (
     detect_brute_force,
     detect_unusual_location,
@@ -76,7 +77,43 @@ def load_events(db):
 
 
 # Generate alerts
-def generate_alerts(df):
+def generate_alerts(df): 
+
+
+@app.get("/anomalies")
+def get_anomalies(db: Session = Depends(get_db)):
+    df = load_events(db)
+    features = build_features(df)
+    result = calculate_anomaly_score(features)
+    return result.to_dict(orient="records")
+
+@app.get("/kmeans")
+def get_kmeans_anomalies(db: Session = Depends(get_db)):
+    df = load_events(db)
+    features = build_features(df)
+    result = detect_kmeans_anomalies(features)
+    return result.to_dict(orient="records") 
+
+# K-Means anomaly detection endpoint
+@app.get("/kmeans")
+def get_kmeans_anomalies(db: Session = Depends(get_db)):
+
+    df = load_events(db)
+
+    if df.empty:
+        return []
+
+    features = build_features(df)
+
+    result = detect_kmeans_anomalies(features)
+
+    return result.to_dict(orient="records") 
+
+
+@app.get("/alerts")
+def get_alerts(db: Session = Depends(get_db)):
+    df = load_events(db)
+>>>>>>> 524e15a (Add K-Means anomaly detection model)
 
     alerts = []
 
